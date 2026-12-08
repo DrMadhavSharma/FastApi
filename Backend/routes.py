@@ -763,12 +763,6 @@ def update_appointment_status(
 
     if not appointment:
         raise HTTPException(status_code=404, detail="Appointment not found")
-    
-    if appointment.appointment_date < datetime.now(timezone.utc):
-        raise HTTPException(
-            status_code=400,
-            detail="Cannot update the status of a past appointment"
-        )
     # 4️⃣ Update status
     appointment.status = payload.status
     db.commit()
