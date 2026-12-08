@@ -99,18 +99,69 @@ export default function DoctorDashboard() {
       prev.map((d, i) => (i === idx ? { ...d, [field]: value } : d))
     );
   }
-
+    // Get current date and time in IST
+  function getISTDateTime() {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date());
+  
+    const get = (type) => parts.find((p) => p.type === type).value;
+  
+    return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+  }
+  
   async function saveAvailability() {
     try {
+      const now = getISTDateTime();
+  
+      // Validate all availability slots before sending
+      for (const day of availability) {
+        if (!day.date || !day.slots) continue;
+  
+        for (const slot of day.slots.split(",")) {
+          const [startTime] = slot.trim().split("-");
+  
+          if (!startTime) continue;
+  
+          const slotDateTime = `${day.date}T${startTime.trim()}`;
+  
+          if (slotDateTime <= now) {
+            throw new Error(
+              `Cannot add past availability: ${day.date} ${startTime}`
+            );
+          }
+        }
+      }
+  
       await apiFetch("/doctor/availability", {
         method: "PUT",
         body: JSON.stringify({ days: availability }),
       });
+  
       alert("Availability updated successfully");
+      setError("");
+  
     } catch (e) {
       setError(e.message);
     }
   }
+  // async function saveAvailability() {
+  //   try {
+  //     await apiFetch("/doctor/availability", {
+  //       method: "PUT",
+  //       body: JSON.stringify({ days: availability }),
+  //     });
+  //     alert("Availability updated successfully");
+  //   } catch (e) {
+  //     setError(e.message);
+  //   }
+  // }
 
   // Treatment history
   async function updateTreatment() {
