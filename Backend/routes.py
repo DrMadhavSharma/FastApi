@@ -826,29 +826,7 @@ def update_availability(
     days = payload.get("days")
     if not days or not isinstance(days, list):
         raise HTTPException(status_code=400, detail="Invalid payload format")
-    #correction for past date time appointments.
-    from datetime import datetime, date, time
-    from zoneinfo import ZoneInfo
     
-    ist = ZoneInfo("Asia/Kolkata")
-    now = datetime.now(ist)
-    
-    for day in days:
-        slot_date = date.fromisoformat(day["date"])
-    
-        for slot in day["slots"].split(","):
-            start_time, end_time = slot.strip().split("-")
-    
-            slot_start = datetime.combine(
-                slot_date,
-                time.fromisoformat(start_time)
-            ).replace(tzinfo=ist)
-    
-            if slot_start < now:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Cannot add past availability: {day['date']} {start_time}"
-                )
 
     # Save as JSON string
     doctor.availability = json.dumps(days)
